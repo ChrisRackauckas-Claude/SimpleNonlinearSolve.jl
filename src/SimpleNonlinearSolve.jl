@@ -12,10 +12,10 @@ using DiffResults: DiffResults
 using FastClosures: @closure
 using FiniteDiff: FiniteDiff
 using ForwardDiff: ForwardDiff, Dual
-using EnumX
+using EnumX: EnumX, @enumx
 using LinearAlgebra: LinearAlgebra, I, convert, copyto!, diagind, dot, issuccess, lu, mul!,
                      norm, transpose
-using Markdown
+using Markdown: Markdown, @doc_str
 using MaybeInplace: @bb, setindex_trait, CanSetindex, CannotSetindex
 using Reexport: @reexport
 using SciMLBase: @add_kwonly, SciMLBase, AbstractNonlinearProblem, IntervalNonlinearProblem,
@@ -65,9 +65,16 @@ include("ad.jl")
 ## Default algorithm
 
 # Set the default bracketing method to ITP
-SciMLBase.solve(prob::IntervalNonlinearProblem; kwargs...) = solve(prob, ITP(); kwargs...)
-function SciMLBase.solve(prob::IntervalNonlinearProblem, alg::Nothing, args...; kwargs...)
-    return solve(prob, ITP(), args...; prob.kwargs..., kwargs...)
+# Only define these if BracketingNonlinearSolve hasn't already defined them
+if !hasmethod(solve, Tuple{IntervalNonlinearProblem})
+    function SciMLBase.solve(prob::IntervalNonlinearProblem; kwargs...)
+        solve(prob, ITP(); kwargs...)
+    end
+end
+if !hasmethod(solve, Tuple{IntervalNonlinearProblem, Nothing})
+    function SciMLBase.solve(prob::IntervalNonlinearProblem, alg::Nothing, args...; kwargs...)
+        return solve(prob, ITP(), args...; prob.kwargs..., kwargs...)
+    end
 end
 
 # By Pass the highlevel checks for NonlinearProblem for Simple Algorithms
@@ -104,10 +111,10 @@ end
 @setup_workload begin
     for T in (Float32, Float64)
         prob_no_brack_scalar = NonlinearProblem{false}((u, p) -> u .* u .- p, T(0.1), T(2))
-        prob_no_brack_iip = NonlinearProblem{true}(
-            (du, u, p) -> du .= u .* u .- p, T.([1.0, 1.0, 1.0]), T(2))
-        prob_no_brack_oop = NonlinearProblem{false}(
-            (u, p) -> u .* u .- p, T.([1.0, 1.0, 1.0]), T(2))
+        prob_no_brack_iip = NonlinearProblem{true}((du, u, p) -> du .= u .* u .- p, T.([
+            1.0, 1.0, 1.0]), T(2))
+        prob_no_brack_oop = NonlinearProblem{false}((u, p) -> u .* u .- p, T.([
+            1.0, 1.0, 1.0]), T(2))
 
         algs = [SimpleNewtonRaphson(), SimpleBroyden(), SimpleKlement(), SimpleDFSane(),
             SimpleTrustRegion(), SimpleLimitedMemoryBroyden(; threshold = 2)]
@@ -127,8 +134,7 @@ end
             end
         end
 
-        prob_brack = IntervalNonlinearProblem{false}(
-            (u, p) -> u * u - p, T.((0.0, 2.0)), T(2))
+        prob_brack = IntervalNonlinearProblem{false}((u, p) -> u * u - p, T.((0.0, 2.0)), T(2))
         algs = [Bisection(), Falsi(), Ridder(), Brent(), Alefeld(), ITP()]
         @compile_workload begin
             for alg in algs

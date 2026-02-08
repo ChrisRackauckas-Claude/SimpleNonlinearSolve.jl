@@ -104,8 +104,7 @@ for name in (:Norm, :RelNorm, :AbsNorm)
             $(struct_name)(f::F = nothing) where {F} = new{__norm_type(f), F}(f)
         end
 
-        @inline function set_termination_mode_internalnorm(
-                ::$(struct_name), internalnorm::F) where {F}
+        @inline function set_termination_mode_internalnorm(::$(struct_name), internalnorm::F) where {F}
             return $(struct_name)(internalnorm)
         end
     end
@@ -156,8 +155,7 @@ for norm_type in (:Rel, :Abs), safety in (:Safe, :SafeBest)
             end
         end
 
-        @inline function set_termination_mode_internalnorm(
-                mode::$(struct_name), internalnorm::F) where {F}
+        @inline function set_termination_mode_internalnorm(mode::$(struct_name), internalnorm::F) where {F}
             return $(struct_name)(internalnorm; mode.protective_threshold,
                 mode.patience_steps, mode.patience_objective_multiplier,
                 mode.min_max_factor, mode.max_stalled_steps)
@@ -267,8 +265,7 @@ function SciMLBase.reinit!(
     u_ = cache.mode isa AbstractSafeBestNonlinearTerminationMode ?
          (ArrayInterface.can_setindex(u) ? copy(u) : u) : nothing
     cache.u = u_
-    cache.retcode = ifelse(
-        dep_retcode, NonlinearSafeTerminationReturnCode.Default, ReturnCode.Default)
+    cache.retcode = ifelse(dep_retcode, NonlinearSafeTerminationReturnCode.Default, ReturnCode.Default)
 
     cache.abstol = _get_tolerance(abstol, T)
     cache.reltol = _get_tolerance(reltol, T)
@@ -277,11 +274,9 @@ function SciMLBase.reinit!(
     mode = get_termination_mode(cache)
     if mode isa AbstractSafeNonlinearTerminationMode
         if mode isa AbsSafeTerminationMode || mode isa AbsSafeBestTerminationMode
-            initial_objective = __apply_termination_internalnorm(
-                cache.mode.internalnorm, du)
+            initial_objective = __apply_termination_internalnorm(cache.mode.internalnorm, du)
         else
-            initial_objective = __apply_termination_internalnorm(
-                cache.mode.internalnorm, du) /
+            initial_objective = __apply_termination_internalnorm(cache.mode.internalnorm, du) /
                                 (__add_and_norm(cache.mode.internalnorm, du, u) + eps(TT))
             cache.max_stalled_steps !== nothing && (cache.u0_norm = norm(u_, 2))
         end
@@ -327,16 +322,14 @@ function (cache::NonlinearTerminationModeCache{dep_retcode})(
     # Protective Break
     if isinf(objective) || isnan(objective)
         cache.retcode = ifelse(
-            dep_retcode, NonlinearSafeTerminationReturnCode.ProtectiveTermination,
-            ReturnCode.Unstable)
+            dep_retcode, NonlinearSafeTerminationReturnCode.ProtectiveTermination, ReturnCode.Unstable)
         return true
     end
     ## By default we turn this off since it has the potential for false positives
     if cache.mode.protective_threshold !== nothing &&
        (objective > cache.initial_objective * cache.mode.protective_threshold * length(du))
         cache.retcode = ifelse(
-            dep_retcode, NonlinearSafeTerminationReturnCode.ProtectiveTermination,
-            ReturnCode.Unstable)
+            dep_retcode, NonlinearSafeTerminationReturnCode.ProtectiveTermination, ReturnCode.Unstable)
         return true
     end
 
@@ -352,8 +345,7 @@ function (cache::NonlinearTerminationModeCache{dep_retcode})(
 
     # Main Termination Condition
     if objective ≤ criteria
-        cache.retcode = ifelse(
-            dep_retcode, NonlinearSafeTerminationReturnCode.Success, ReturnCode.Success)
+        cache.retcode = ifelse(dep_retcode, NonlinearSafeTerminationReturnCode.Success, ReturnCode.Success)
         return true
     end
 
@@ -405,8 +397,7 @@ function (cache::NonlinearTerminationModeCache{dep_retcode})(
         end
     end
 
-    cache.retcode = ifelse(
-        dep_retcode, NonlinearSafeTerminationReturnCode.Failure, ReturnCode.Failure)
+    cache.retcode = ifelse(dep_retcode, NonlinearSafeTerminationReturnCode.Failure, ReturnCode.Failure)
     return false
 end
 
@@ -415,10 +406,9 @@ function check_convergence(
         ::SteadyStateDiffEqTerminationMode, duₙ, uₙ, uₙ₋₁, abstol, reltol)
     if __fast_scalar_indexing(duₙ, uₙ)
         return all(@closure(xy->begin
-                x, y = xy
-                return (abs(x) ≤ abstol) | (abs(x) ≤ reltol * abs(y))
-            end),
-            zip(duₙ, uₙ))
+            x, y = xy
+            return (abs(x) ≤ abstol) | (abs(x) ≤ reltol * abs(y))
+        end), zip(duₙ, uₙ))
     else
         return all(@. (abs(duₙ) ≤ abstol) | (abs(duₙ) ≤ reltol * abs(uₙ)))
     end
@@ -428,10 +418,9 @@ function check_convergence(
         ::SimpleNonlinearSolveTerminationMode, duₙ, uₙ, uₙ₋₁, abstol, reltol)
     if __fast_scalar_indexing(duₙ, uₙ)
         return all(@closure(xy->begin
-                x, y = xy
-                return (abs(x) ≤ abstol) | (abs(x) ≤ reltol * abs(y))
-            end),
-            zip(duₙ, uₙ)) ||
+            x, y = xy
+            return (abs(x) ≤ abstol) | (abs(x) ≤ reltol * abs(y))
+        end), zip(duₙ, uₙ)) ||
                __nonlinearsolve_is_approx(uₙ, uₙ₋₁; atol = abstol, rtol = reltol)
     else
         return all(@. (abs(duₙ) ≤ abstol) | (abs(duₙ) ≤ reltol * abs(uₙ))) ||
@@ -498,9 +487,18 @@ function NONLINEARSOLVE_DEFAULT_NORM(u::Array{T}) where {T <: Union{AbstractFloa
     return Base.FastMath.sqrt_fast(real(x))
 end
 
-function NONLINEARSOLVE_DEFAULT_NORM(f::F,
-        u::Union{Array{T}, Iterators.Zip{<:Tuple{Vararg{Array{T}}}}}) where {
-        F, T <: Union{AbstractFloat, Complex}}
+function NONLINEARSOLVE_DEFAULT_NORM(f, u::Array{T}) where {T <:
+                                                            Union{AbstractFloat, Complex}}
+    x = zero(T)
+    @inbounds @fastmath for ui in u
+        x += abs2(f(ui))
+    end
+    return Base.FastMath.sqrt_fast(real(x))
+end
+
+function NONLINEARSOLVE_DEFAULT_NORM(
+        f, u::Iterators.Zip{<:Tuple{Vararg{<:Array{<:Union{AbstractFloat, Complex}}}}})
+    T = eltype(first(u.is))
     x = zero(T)
     @inbounds @fastmath for ui in u
         x += abs2(f(ui))
@@ -513,8 +511,8 @@ function NONLINEARSOLVE_DEFAULT_NORM(u::StaticArray{
     return Base.FastMath.sqrt_fast(real(sum(abs2, u)))
 end
 
-function NONLINEARSOLVE_DEFAULT_NORM(
-        f::F, u::StaticArray{<:Tuple, T}) where {F, T <: Union{AbstractFloat, Complex}}
+function NONLINEARSOLVE_DEFAULT_NORM(f, u::StaticArray{
+        <:Tuple, T}) where {T <: Union{AbstractFloat, Complex}}
     return Base.FastMath.sqrt_fast(real(sum(abs2 ∘ f, u)))
 end
 
@@ -569,9 +567,9 @@ function __nonlinearsolve_is_approx(x, y; atol = false,
 end
 
 @inline function __add_and_norm(::Nothing, x, y)
-    Base.depwarn("Not specifying the internal norm of termination conditions has been \
-                  deprecated. Using inf-norm currently.",
-        :__add_and_norm)
+    Base.depwarn(
+        "Not specifying the internal norm of termination conditions has been \
+         deprecated. Using inf-norm currently.", :__add_and_norm)
     return __maximum_abs(+, x, y)
 end
 @inline __add_and_norm(::typeof(Base.Fix1(maximum, abs)), x, y) = __maximum_abs(+, x, y)

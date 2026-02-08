@@ -13,11 +13,15 @@ end
 
     using ExplicitImports
 
+    enumx_modules = (SimpleNonlinearSolve.NLSolveTerminationMode,
+        SimpleNonlinearSolve.NonlinearSafeTerminationReturnCode,
+        SimpleNonlinearSolve.NLSolveSafeTerminationReturnCode)
     @test check_no_implicit_imports(
-        SimpleNonlinearSolve; skip = (SimpleNonlinearSolve, Base, Core, SciMLBase)) ===
-          nothing
+        SimpleNonlinearSolve; skip = (SimpleNonlinearSolve, Base, Core, SciMLBase),
+        allow_unanalyzable = enumx_modules) === nothing
 
-    @test check_no_stale_explicit_imports(SimpleNonlinearSolve) === nothing
+    @test check_no_stale_explicit_imports(SimpleNonlinearSolve; allow_unanalyzable = enumx_modules) ===
+          nothing
 
     @test check_all_qualified_accesses_via_owners(SimpleNonlinearSolve) === nothing
 end
