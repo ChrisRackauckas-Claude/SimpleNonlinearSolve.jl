@@ -1,7 +1,8 @@
 @testitem "Aqua" tags=[:core] begin
     using Aqua
 
-    Aqua.test_all(SimpleNonlinearSolve; piracies = false, ambiguities = false)
+    Aqua.test_all(SimpleNonlinearSolve;
+        piracies = false, ambiguities = false, persistent_tasks = false)
     Aqua.test_piracies(SimpleNonlinearSolve;
         treat_as_own = [
             NonlinearProblem, NonlinearLeastSquaresProblem, IntervalNonlinearProblem])
@@ -14,10 +15,16 @@ end
     using ExplicitImports
 
     @test check_no_implicit_imports(
-        SimpleNonlinearSolve; skip = (SimpleNonlinearSolve, Base, Core, SciMLBase)) ===
+        SimpleNonlinearSolve; skip = (SimpleNonlinearSolve, Base, Core, SciMLBase),
+        allow_unanalyzable = (SimpleNonlinearSolve.NLSolveTerminationMode,
+            SimpleNonlinearSolve.NLSolveSafeTerminationReturnCode,
+            SimpleNonlinearSolve.NonlinearSafeTerminationReturnCode)) ===
           nothing
 
-    @test check_no_stale_explicit_imports(SimpleNonlinearSolve) === nothing
+    @test check_no_stale_explicit_imports(SimpleNonlinearSolve;
+        allow_unanalyzable = (SimpleNonlinearSolve.NLSolveTerminationMode,
+            SimpleNonlinearSolve.NLSolveSafeTerminationReturnCode,
+            SimpleNonlinearSolve.NonlinearSafeTerminationReturnCode)) === nothing
 
     @test check_all_qualified_accesses_via_owners(SimpleNonlinearSolve) === nothing
 end

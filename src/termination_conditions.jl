@@ -486,7 +486,7 @@ end
 
 # Nonlinear Solve Norm (norm(_, 2))
 NONLINEARSOLVE_DEFAULT_NORM(u::Union{AbstractFloat, Complex}) = @fastmath abs(u)
-function NONLINEARSOLVE_DEFAULT_NORM(f::F, u::Union{AbstractFloat, Complex}) where {F}
+function NONLINEARSOLVE_DEFAULT_NORM(f, u::Union{AbstractFloat, Complex})
     return @fastmath abs(f(u))
 end
 
@@ -498,9 +498,9 @@ function NONLINEARSOLVE_DEFAULT_NORM(u::Array{T}) where {T <: Union{AbstractFloa
     return Base.FastMath.sqrt_fast(real(x))
 end
 
-function NONLINEARSOLVE_DEFAULT_NORM(f::F,
+function NONLINEARSOLVE_DEFAULT_NORM(f,
         u::Union{Array{T}, Iterators.Zip{<:Tuple{Vararg{Array{T}}}}}) where {
-        F, T <: Union{AbstractFloat, Complex}}
+        T <: Union{AbstractFloat, Complex}}
     x = zero(T)
     @inbounds @fastmath for ui in u
         x += abs2(f(ui))
@@ -514,7 +514,7 @@ function NONLINEARSOLVE_DEFAULT_NORM(u::StaticArray{
 end
 
 function NONLINEARSOLVE_DEFAULT_NORM(
-        f::F, u::StaticArray{<:Tuple, T}) where {F, T <: Union{AbstractFloat, Complex}}
+        f, u::StaticArray{<:Tuple, T}) where {T <: Union{AbstractFloat, Complex}}
     return Base.FastMath.sqrt_fast(real(sum(abs2 ∘ f, u)))
 end
 
@@ -522,12 +522,12 @@ function NONLINEARSOLVE_DEFAULT_NORM(u::AbstractArray)
     return Base.FastMath.sqrt_fast(UNITLESS_ABS2(u))
 end
 
-function NONLINEARSOLVE_DEFAULT_NORM(f::F, u::AbstractArray) where {F}
+function NONLINEARSOLVE_DEFAULT_NORM(f, u::AbstractArray)
     return Base.FastMath.sqrt_fast(UNITLESS_ABS2(f, u))
 end
 
 NONLINEARSOLVE_DEFAULT_NORM(u) = norm(u)
-NONLINEARSOLVE_DEFAULT_NORM(f::F, u) where {F} = norm(f.(u))
+NONLINEARSOLVE_DEFAULT_NORM(f, u) = norm(f.(u))
 
 @inline __fast_scalar_indexing(args...) = all(ArrayInterface.fast_scalar_indexing, args)
 

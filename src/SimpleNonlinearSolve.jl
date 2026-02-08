@@ -6,7 +6,7 @@ using ADTypes: ADTypes, AbstractADType, AutoFiniteDiff, AutoForwardDiff,
                AutoPolyesterForwardDiff
 using ArrayInterface: ArrayInterface
 using ConcreteStructs: @concrete
-using DiffEqBase: DiffEqBase
+using DiffEqBase: DiffEqBase, UNITLESS_ABS2
 using DifferentiationInterface: DifferentiationInterface
 using DiffResults: DiffResults
 using FastClosures: @closure
